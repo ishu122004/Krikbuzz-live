@@ -6,8 +6,10 @@ async function llm(system, user) {
     const r = await fetch('https://api.groq.com/openai/v1/chat/completions', {
       method: 'POST', signal: AbortSignal.timeout(4000),
       headers: { Authorization: `Bearer ${process.env.GROQ_API_KEY}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b', reasoning_effort: 'low', max_completion_tokens: 400,
-        messages: [{ role: 'system', content: system }, { role: 'user', content: user }] })
+      body: JSON.stringify({
+        model: process.env.GROQ_MODEL || 'openai/gpt-oss-20b', reasoning_effort: 'low', max_completion_tokens: 400,
+        messages: [{ role: 'system', content: system }, { role: 'user', content: user }]
+      })
     });
     if (!r.ok) { console.warn('Groq error', r.status); return null; }
     return (await r.json()).choices[0].message.content?.trim() || null;
@@ -35,8 +37,8 @@ const INTENTS = ['score', 'top_scorer', 'top_bowler', 'run_rate', 'fours', 'sixe
 export async function summary(balls) {
   const s = stats(balls), l = s.last;
   const facts = [`${l.team} scored ${l.total}/${l.wickets} in ${l.overs} overs`,
-    `${s.topBat[0]} top scored with ${s.topBat[1]} runs`,
-    s.topBowl[1] ? `${s.topBowl[0]} took ${s.topBowl[1]} wicket(s)` : `there were ${s.fours} fours and ${s.sixes} sixes`];
+  `${s.topBat[0]} top scored with ${s.topBat[1]} runs`,
+  s.topBowl[1] ? `${s.topBowl[0]} took ${s.topBowl[1]} wicket(s)` : `there were ${s.fours} fours and ${s.sixes} sixes`];
   const plain = `${facts.join('. ')}.`;
   const text = await llm('Summarise the innings with exactly these 3 highlights, under 60 words. Add no other facts or numbers.', plain);
   const ok = plain.match(/\d+/g);
@@ -44,8 +46,8 @@ export async function summary(balls) {
 }
 
 const RULES = [[/strike rate|average|economy|who will|predict|last (match|season)/i, 'unknown'], [/top.*sc+or|most runs|highest sc/i, 'top_scorer'], [/most wickets|top.*bowl/i, 'top_bowler'],
-  [/lowest.*scor|least runs/i, 'lowest_scorer'], [/last over|previous over/i, 'last_over'], [/wickets/i, 'wickets'],
-  [/run.?rate/i, 'run_rate'], [/\bfours\b|boundar/i, 'fours'], [/\bsix(es)?\b/i, 'sixes'], [/this over|recent|last (6|six) balls/i, 'recent'], [/\bscore\b|how many runs|total|overs|batting/i, 'score']];
+[/lowest.*scor|least runs/i, 'lowest_scorer'], [/last over|previous over/i, 'last_over'], [/wickets/i, 'wickets'],
+[/run.?rate/i, 'run_rate'], [/\bfours\b|boundar/i, 'fours'], [/\bsix(es)?\b/i, 'sixes'], [/this over|recent|last (6|six) balls/i, 'recent'], [/\bscore\b|how many runs|total|overs|batting/i, 'score']];
 
 // The LLM only picks an intent. Every number in the answer comes from stored balls.
 export async function ask(question, balls) {

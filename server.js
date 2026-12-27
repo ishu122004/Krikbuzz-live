@@ -57,7 +57,7 @@ wss.on('connection', async (ws, req) => {
   const q = new URL(req.url, 'http://x').searchParams;
   ws.matchId = q.get('matchId');
   ws.queue = []; // hold live messages until the replay is sent
-  ws.on('error', () => {});
+  ws.on('error', () => { });
   try {
     let sent = Number(q.get('since')) || 0;
     const missed = await balls.find({ matchId: ws.matchId, seq: { $gt: sent } }, hide).sort({ seq: 1 }).toArray();
@@ -133,8 +133,10 @@ app.post('/api/auth/login', async (req, res) => {
 });
 app.param('id', (req, res, next, id) => id === M ? next() : fail(res, 404, 'Match not found'));
 app.get('/api/matches', (req, res) => res.json({ matches: [{ id: M, title: E.TEAMS.map(t => t.name).join(' vs '), status: 'live', state: last, open: E.openOver(last) }] }));
-app.get('/api/matches/:id/balls', async (req, res) => res.json({ balls:
-  await balls.find({ matchId: M, seq: { $gt: Number(req.query.since) || 0 } }, hide).sort({ seq: 1 }).toArray() }));
+app.get('/api/matches/:id/balls', async (req, res) => res.json({
+  balls:
+    await balls.find({ matchId: M, seq: { $gt: Number(req.query.since) || 0 } }, hide).sort({ seq: 1 }).toArray()
+}));
 app.post('/api/matches/:id/predictions', auth, async (req, res) => {
   const { innings, over, bucket } = req.body || {};
   if (!E.BUCKETS.includes(bucket)) return fail(res, 400, 'Invalid bucket');
@@ -144,11 +146,15 @@ app.post('/api/matches/:id/predictions', auth, async (req, res) => {
   catch (e) { if (e.code === 11000) return fail(res, 409, 'You already predicted this over'); throw e; }
   res.status(201).json({ innings, over, bucket });
 });
-app.get('/api/matches/:id/leaderboard', async (req, res) => res.json({ leaderboard: await preds.aggregate([
-  { $match: { matchId: M } }, { $group: { _id: '$userId', name: { $first: '$name' }, points: { $sum: '$points' } } },
-  { $sort: { points: -1, name: 1 } }, { $limit: 10 }]).toArray() }));
-app.get('/api/matches/:id/chat', async (req, res) => res.json({ messages:
-  (await chats.find({ matchId: M }, hide).sort({ at: -1 }).limit(30).toArray()).reverse() }));
+app.get('/api/matches/:id/leaderboard', async (req, res) => res.json({
+  leaderboard: await preds.aggregate([
+    { $match: { matchId: M } }, { $group: { _id: '$userId', name: { $first: '$name' }, points: { $sum: '$points' } } },
+    { $sort: { points: -1, name: 1 } }, { $limit: 10 }]).toArray()
+}));
+app.get('/api/matches/:id/chat', async (req, res) => res.json({
+  messages:
+    (await chats.find({ matchId: M }, hide).sort({ at: -1 }).limit(30).toArray()).reverse()
+}));
 const hits = new Map();
 app.post('/api/matches/:id/chat', auth, async (req, res) => {
   const text = typeof req.body?.text === 'string' ? req.body.text.trim() : '';
