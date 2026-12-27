@@ -1,0 +1,19 @@
+{
+ "name": "krikbuzz-live",
+ "type": "module",
+ "engines": {
+  "node": ">=20"
+ },
+ "scripts": {
+  "start": "node server.js",
+  "test": "node --test"
+ },
+ "dependencies": {
+  "bcryptjs": "^2.4.3",
+  "express": "^5.1.0",
+  "jsonwebtoken": "^9.0.2",
+  "mongodb": "^6.10.0",
+  "ws": "^8.18.0",
+  "redis": "^4.7.0"
+ }
+}
