@@ -79,7 +79,7 @@ async function bowl() {
     broadcast(M, b);
     if (b.overEnd || b.inningsOver) await score(b);
     if (b.inningsOver) summarise(b).catch(console.error);
-    if (!commenting) {
+    if (!commenting && wss.clients.size > 0) {
       commenting = true;
       AI.commentary(b).then(async text => {
         if (!text) return;
