@@ -1,19 +1,30 @@
 # Architecture
 
-Browser (React) <-- HTTP + WebSocket --> Node server <--> MongoDB
-                                              |--> Groq LLM
+## Diagram
+```mermaid
+flowchart LR
+  B[Browser: React] -- HTTP --> S[Node: Express API]
+  B <-- WebSocket --> S
+  SIM[Ball simulator] --> S
+  S --> DB[(MongoDB)]
+  S --> LLM[Groq]
+  S -. optional .-> R[(Redis pub/sub)]
+```
 
-## Parts
-- server.js: REST API, auth, WebSocket hub, ball simulator
-- src/engine.js: scoring, overs, prediction points
-- src/ai.js: commentary, summary, questions, moderation
-- public/: React UI
-
-## Ball flow
-Simulator creates a ball, saves it with a sequence number, broadcasts it, then asks the LLM for commentary without blocking.
+## Data model
+| Collection | Fields | Unique index |
+|---|---|---|
+| users | email, name, role, password (hashed) | email |
+| balls | matchId, seq, innings, over, runs, wicket, total, players, commentary | matchId + seq |
+| predictions | userId, matchId, innings, over, bucket, points | userId + matchId + innings + over |
+| chat | matchId, name, text, at (includes innings summaries) | none |
 
 ## Reconnect
-The client sends its last sequence number. The server queues live messages, replays missed balls, then sends the queue.
+The client sends its last `seq`. Live messages are queued while missed balls are replayed.
 
-## Scaling
-One server handles all sockets today. Redis pub/sub support exists but is untested. Only one instance should run the simulator.
+## Trade-offs
+- React from a CDN: no build step, but no JSX or bundling.
+- Simulator inside the server: simple, but only one instance may run it.
+- LLM classifies questions and code computes answers: accurate, but limited question types.
+- Rate limit kept in memory: fast, but resets on restart and is per instance.
+- At 100k fans the single WebSocket server breaks first.
